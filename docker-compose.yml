@@ -1,0 +1,130 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: yami
+      POSTGRES_PASSWORD: yami
+      POSTGRES_DB: yami
+    volumes:
+      - yami_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yami -d yami"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    environment:
+      DATABASE_URL: postgresql+asyncpg://yami:yami@postgres:5432/yami
+      REDIS_URL: redis://redis:6379/0
+      DATA_DIR: /data/sessions
+      OCR_ENABLED: ${OCR_ENABLED:-false}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      PRESENCE_TIMEOUT_SECONDS: ${PRESENCE_TIMEOUT_SECONDS:-7200}
+      MAX_ASSETS: ${MAX_ASSETS:-30000}
+      MAX_SESSION_DISK_MB: ${MAX_SESSION_DISK_MB:-2048}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-48}
+      BATCH_SIZE: ${BATCH_SIZE:-128}
+      PER_HOST_CONCURRENCY: ${PER_HOST_CONCURRENCY:-12}
+      ADCLARITY_CONCURRENCY: ${ADCLARITY_CONCURRENCY:-48}
+      HASH_CONCURRENCY: ${HASH_CONCURRENCY:-10}
+      CACHE_DISK_HIGH_WATER: ${CACHE_DISK_HIGH_WATER:-0.90}
+      PHASH_THRESHOLD: ${PHASH_THRESHOLD:-3}
+      PHASH_LOOSE_THRESHOLD: ${PHASH_LOOSE_THRESHOLD:-3}
+      DHASH_THRESHOLD: ${DHASH_THRESHOLD:-10}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - yami_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    command: ["python", "-m", "app.workers"]
+    environment:
+      DATABASE_URL: postgresql+asyncpg://yami:yami@postgres:5432/yami
+      REDIS_URL: redis://redis:6379/0
+      DATA_DIR: /data/sessions
+      OCR_ENABLED: ${OCR_ENABLED:-false}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-24}
+      PRESENCE_TIMEOUT_SECONDS: ${PRESENCE_TIMEOUT_SECONDS:-7200}
+      MAX_ASSETS: ${MAX_ASSETS:-30000}
+      MAX_SESSION_DISK_MB: ${MAX_SESSION_DISK_MB:-2048}
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-48}
+      BATCH_SIZE: ${BATCH_SIZE:-128}
+      PER_HOST_CONCURRENCY: ${PER_HOST_CONCURRENCY:-12}
+      ADCLARITY_CONCURRENCY: ${ADCLARITY_CONCURRENCY:-48}
+      HASH_CONCURRENCY: ${HASH_CONCURRENCY:-10}
+      CACHE_DISK_HIGH_WATER: ${CACHE_DISK_HIGH_WATER:-0.90}
+      PHASH_THRESHOLD: ${PHASH_THRESHOLD:-3}
+      PHASH_LOOSE_THRESHOLD: ${PHASH_LOOSE_THRESHOLD:-3}
+      DHASH_THRESHOLD: ${DHASH_THRESHOLD:-10}
+      HEARTBEAT_PATH: /tmp/yami-worker-heartbeat
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - yami_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os,time,sys; p='/tmp/yami-worker-heartbeat'; sys.exit(0 if os.path.exists(p) and time.time()-float(open(p).read())<30 else 1)",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.nginx
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+volumes:
+  yami_pg:
+  yami_data:

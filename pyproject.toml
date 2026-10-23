@@ -1,0 +1,51 @@
+[project]
+name = "yami-2"
+version = "0.1.0"
+description = "Temporary web-based media inspection"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "alembic>=1.16.0",
+    "asyncpg>=0.30.0",
+    "fastapi>=0.115.0",
+    "httpx>=0.28.0",
+    "imagehash>=4.3.2",
+    "numpy>=2.2.0",
+    "openpyxl>=3.1.5",
+    "pillow>=11.1.0",
+    "pydantic-settings>=2.8.0",
+    "pytesseract>=0.3.13",
+    "python-multipart>=0.0.20",
+    "redis>=5.2.0",
+    "sqlalchemy[asyncio]>=2.0.40",
+    "structlog>=25.1.0",
+    "uvicorn[standard]>=0.34.0",
+]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.396",
+    "pytest>=8.3.5",
+    "pytest-asyncio>=0.25.3",
+    "respx>=0.22.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.pyright]
+pythonVersion = "3.12"
+typeCheckingMode = "basic"
+venvPath = "."
+venv = ".venv"
+include = ["app", "tests"]
+exclude = ["frontend", ".venv", "data"]
