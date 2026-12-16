@@ -57,7 +57,6 @@
 	let groupFilter = $state('');
 	let inspect = $state<AssetDetail | null>(null);
 	let inspectError = $state('');
-	let videoFailed = $state(false);
 	let width = $state(960);
 	let root = $state<HTMLDivElement | null>(null);
 	let ghostEl = $state<HTMLDivElement | null>(null);
@@ -486,7 +485,6 @@
 	async function openInspect(asset: AssetCard) {
 		menu = null;
 		inspectError = '';
-		videoFailed = false;
 		inspect = {
 			id: asset.id,
 			source_url: asset.source_url,
@@ -969,7 +967,7 @@
 				<h2 class="text-sm font-bold uppercase">Inspect media</h2>
 				<button class="pixel-button" type="button" onclick={() => (inspect = null)}>Close</button>
 			</div>
-			<div class="mt-3 border-[3px] border-[#1a1c2c] bg-[#1a1c2c]">
+			<div class="mt-3 border-[3px] border-[#1a1c2c] {inspectPreview?.kind === 'tiktok' ? 'bg-[#fff8e8]' : 'bg-[#1a1c2c]'}">
 				{#if inspectPreview?.kind === 'youtube'}
 					<iframe
 						class="mx-auto aspect-video w-full max-w-[calc(60vh*16/9)] border-0"
@@ -982,13 +980,20 @@
 				{:else if inspectPreview?.kind === 'tiktok'}
 					{#key tiktokEmbedKey}
 						<blockquote
-							class="tiktok-embed mx-auto block"
+							class="tiktok-embed mx-auto block min-h-[480px]"
 							cite={inspectPreview.cite}
 							data-video-id={inspectPreview.id}
 							data-embed-from="oembed"
 							style="max-width:605px; min-width:325px;"
 						>
 							<section>
+								<iframe
+									class="mx-auto block aspect-[9/16] w-[min(325px,100%)] border-0"
+									src="https://www.tiktok.com/player/v1/{inspectPreview.id}?music_info=1&description=1"
+									title="TikTok video"
+									allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+									allowfullscreen
+								></iframe>
 								{#if inspectPreview.username}
 									<a
 										target="_blank"
@@ -999,17 +1004,16 @@
 							</section>
 						</blockquote>
 					{/key}
-				{:else if inspectPreview?.kind === 'video' && !videoFailed}
+				{:else if inspectPreview?.kind === 'video'}
 					<video
-						class="mx-auto block max-h-[60vh] w-full bg-black"
+						class="mx-auto block aspect-[3/4] max-h-[70vh] w-full bg-black"
 						src={inspect.source_url}
-						poster={inspect.thumbnail_url ?? undefined}
 						autoplay
 						muted
 						controls
 						playsinline
 						preload="auto"
-						onerror={() => (videoFailed = true)}
+						referrerpolicy="no-referrer"
 					></video>
 				{:else}
 					<Thumb url={inspect.thumbnail_url} missing="Empty" faulty={inspect.faulty} fit="contain" />

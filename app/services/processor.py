@@ -125,6 +125,14 @@ async def fetch_asset(
                 media_type=resolved.media_type,
             )
         )
+    if not resolved.image_urls and resolved.image_bytes is None and not resolved.video_url:
+        return Download(
+            outcome=ProcessOutcome(
+                asset_id=asset_id,
+                status=RetrievalStatus.OK,
+                media_type=resolved.media_type or "video",
+            )
+        )
     return await _bodies_for(asset_id, resolved, fetcher)
 
 

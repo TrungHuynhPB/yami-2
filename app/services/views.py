@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import select, tuple_
+from sqlalchemy import or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
@@ -297,8 +297,8 @@ async def brand_box(db: AsyncSession, session: Session, brand: str | None) -> Br
                 select(Asset)
                 .where(
                     Asset.session_id == session.id,
-                    Asset.retrieval_status == RetrievalStatus.OK,
                     Asset.irrelevant.is_(False),
+                    or_(Asset.retrieval_status == RetrievalStatus.OK, Asset.platform == "tiktok"),
                 )
                 .order_by(Asset.row_index, Asset.id)
             )

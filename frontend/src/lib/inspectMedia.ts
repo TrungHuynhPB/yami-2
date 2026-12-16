@@ -10,19 +10,10 @@ export type InspectPreview =
 export function classifyInspectMedia(url: string): InspectPreview {
 	const youtube = youtubeVideoId(url);
 	const tiktok = youtube ? null : tiktokPost(url);
-	const parsed = parsedUrl(url);
-	const path = parsed?.pathname ?? '';
-	const preview: InspectPreview = youtube
-		? { kind: 'youtube', id: youtube }
-		: tiktok
-			? { kind: 'tiktok', ...tiktok }
-			: isDirectVideo(url)
-				? { kind: 'video' }
-				: { kind: 'image' };
-	// #region agent log
-	fetch('http://127.0.0.1:7545/ingest/6fed8823-0176-4104-9210-aaf25983dc37',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'37885f'},body:JSON.stringify({sessionId:'37885f',runId:'pre-fix',hypothesisId:'A',location:'inspectMedia.ts:classify',message:'classified inspect url',data:{kind:preview.kind,host:parsed?.hostname??'',pathTail:path.slice(-96),hasMp4:path.toLowerCase().includes('.mp4'),query:parsed?.search?'yes':'no'},timestamp:Date.now()})}).catch(()=>{});
-	// #endregion
-	return preview;
+	if (youtube) return { kind: 'youtube', id: youtube };
+	if (tiktok) return { kind: 'tiktok', ...tiktok };
+	if (isDirectVideo(url)) return { kind: 'video' };
+	return { kind: 'image' };
 }
 
 function parsedUrl(url: string): URL | null {

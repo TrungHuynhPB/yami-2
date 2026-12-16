@@ -29,6 +29,26 @@ async def test_youtube_resolver_does_not_fetch() -> None:
     assert any(url.endswith("/hqdefault.jpg") for url in result.image_urls)
 
 
+async def test_tiktok_oembed_without_thumbnail_is_still_a_video() -> None:
+    with respx.mock:
+        respx.get(url__startswith="https://www.tiktok.com/oembed").mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "type": "video",
+                    "html": "<iframe src=\"https://www.tiktok.com/player/v1/1\"></iframe>",
+                    "embed_product_id": "1",
+                },
+            )
+        )
+        async with httpx.AsyncClient() as client:
+            fetcher = HttpFetcher(client, _settings(), resolver=_public_resolver)
+            result = await TikTokResolver().resolve("https://www.tiktok.com/@a/video/1", fetcher)
+    assert result.status == "OK"
+    assert result.media_type == "video"
+    assert result.image_urls == []
+
+
 async def test_tiktok_oembed_thumbnail() -> None:
     with respx.mock:
         respx.get(url__startswith="https://www.tiktok.com/oembed").mock(

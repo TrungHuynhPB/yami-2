@@ -22,7 +22,7 @@ class TikTokResolver:
         return platform == "tiktok"
 
     async def resolve(self, url: str, fetcher: HttpFetcher) -> ResolveResult:
-        return await resolve_oembed(fetcher, "https://www.tiktok.com/oembed", url)
+        return await resolve_oembed(fetcher, "https://www.tiktok.com/oembed", url, allow_embed_without_thumbnail=True)
 
 
 class PinterestResolver:
